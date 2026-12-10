@@ -54,8 +54,9 @@ portÅpen
 if (portÅpen && config.db.user) {
   try {
     const mysql = (await import("mysql2/promise")).default;
-    const { host, port, user, password, database } = config.db;
-    const conn = await mysql.createConnection({ host, port, user, password });
+    const { database, ...utenDatabase } = config.dbEnkel;
+    const user = config.db.user;
+    const conn = await mysql.createConnection(utenDatabase);
     ok(`innlogging som ${user}`);
     const [dbs] = await conn.query("SHOW DATABASES LIKE ?", [database]);
     if (dbs.length === 0) {
@@ -79,9 +80,15 @@ if (portÅpen && config.db.user) {
   } catch (error) {
     nei("innlogging mot MySQL", error.message);
     if (error.code === "ER_ACCESS_DENIED_ERROR") {
-      info("Opprett brukeren (som root i MySQL Workbench eller CLI):");
-      info("  CREATE USER 'turapp'@'localhost' IDENTIFIED BY 'ditt-passord';");
-      info("  GRANT ALL PRIVILEGES ON turapp.* TO 'turapp'@'localhost';");
+      info("Brukeren finnes ikke, eller passordet i .env stemmer ikke.");
+      info("Logg inn som root (/usr/local/mysql/bin/mysql -u root -p) og kjør:");
+      info(`  CREATE USER IF NOT EXISTS '${config.db.user}'@'localhost' IDENTIFIED BY 'passordet-i-.env';`);
+      info(`  ALTER USER '${config.db.user}'@'localhost' IDENTIFIED BY 'passordet-i-.env';`);
+      info(`  GRANT ALL PRIVILEGES ON ${config.db.database}.* TO '${config.db.user}'@'localhost';`);
+      info("  FLUSH PRIVILEGES;");
+    }
+    if (/RSA public key|sha256/i.test(error.message)) {
+      info("Dette er TLS-feilen: sjekk at ssl-opsjonen i src/config/config.js er med.");
     }
   }
 }

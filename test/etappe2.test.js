@@ -18,8 +18,7 @@ async function dbTilkobling() {
   const mysql = await import("mysql2/promise").catch(() => {
     assert.fail("mysql2 er ikke installert. Kjør: npm install");
   });
-  const { host, port, user, password, database, decimalNumbers } = config.db;
-  return mysql.default.createConnection({ host, port, user, password, database, decimalNumbers });
+  return mysql.default.createConnection(config.dbEnkel);
 }
 
 test("2.4  radene kommer faktisk fra MySQL", async () => {

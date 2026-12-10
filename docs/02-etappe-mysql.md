@@ -57,6 +57,55 @@ ikke dukker opp. Kjør `npm run oppsett` og se at innloggingen er OK.
 med `--env-file-if-exists=.env` (se `package.json`), og `process.env` er det
 koden ser.
 
+### Hvis du får feil om «server's RSA public key»
+
+```
+Server requested authentication using sha256_password, which needs the
+server's RSA public key. ... set allowPublicKeyRetrieval to true ...
+```
+
+Dette er verdt å forstå, for det er et ekte sikkerhetsvalg og ikke bare støy.
+
+MySQL 8 autentiserer med sha256-baserte plugins. Passordet kan sendes trygt på
+to måter: **over TLS**, eller **kryptert med serverens offentlige RSA-nøkkel**.
+Hvis klienten ikke har nøkkelen, må den hentes - men å hente den over en
+ukryptert forbindelse er usikkert: en angriper på nettverksveien kan levere sin
+egen nøkkel, dekryptere passordet med sin private nøkkel og sende videre. Derfor
+nekter mysql2 som standard.
+
+| Mulighet | Vurdering |
+|----------|-----------|
+| **TLS** (`ssl`-opsjonen) | Det vi gjør. Hele forbindelsen krypteres, nøkkelbyttet blir unødvendig |
+| `allowPublicKeyRetrieval: true` | Virker, men slår av nettopp det vernet. Greit på egen maskin, dårlig vane |
+| `serverPublicKey` | Riktig når du har nøkkelen på forhånd - vanlig i produksjon |
+| Bytte til `mysql_native_password` | Gammelt råd fra MySQL 5-tiden. Plugin-en er **avskiltet og slått av** i MySQL 8.4 |
+
+`src/config/config.js` setter derfor:
+
+```js
+ssl: { rejectUnauthorized: false }   // localhost: godta det selvsignerte sertifikatet
+```
+
+MySQL lager selvsignerte sertifikater selv ved oppstart. Mot en ekte tjener over
+nettverket ville du verifisert dem: sett `DB_CA=/usr/local/mysql/data/ca.pem` i
+`.env`, så bruker konfigurasjonen `rejectUnauthorized: true` med den CA-fila.
+Prøv begge og se at det virker.
+
+### Hvis du får ERROR 1045 «Access denied»
+
+Da er TLS i orden, men brukeren finnes ikke eller passordet er et annet enn det
+i `.env`. Som root:
+
+```sql
+ALTER USER 'turapp'@'localhost' IDENTIFIED BY 'samme-som-i-.env';
+GRANT ALL PRIVILEGES ON turapp.* TO 'turapp'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+Merk `@'localhost'`: brukeren `'turapp'@'localhost'` og `'turapp'@'%'` er to
+*forskjellige* brukere i MySQL. Tilgang er knyttet til par av brukernavn og
+vertsnavn.
+
 ## 2.2 Kjør skjemaet
 
 ```bash
