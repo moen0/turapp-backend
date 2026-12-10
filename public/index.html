@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="no">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Turapp - testklient</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        font-family: system-ui, sans-serif;
+        max-width: 54rem;
+        margin: 0 auto;
+        padding: 2rem 1rem 4rem;
+        line-height: 1.5;
+      }
+      h1 { margin-bottom: 0.25rem; }
+      p.undertittel { margin-top: 0; opacity: 0.7; }
+      #feil:not(:empty) {
+        border: 1px solid #c33;
+        background: #c3333318;
+        padding: 0.75rem 1rem;
+        border-radius: 0.5rem;
+        margin: 1rem 0;
+      }
+      ul#hytter { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+      li.hytte {
+        border: 1px solid currentColor;
+        border-radius: 0.5rem;
+        padding: 0.75rem 1rem;
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        align-items: center;
+      }
+      li.hytte h2 { font-size: 1rem; margin: 0; }
+      li.hytte p { margin: 0.2rem 0 0; font-size: 0.9rem; opacity: 0.8; }
+      button { font: inherit; padding: 0.4rem 0.8rem; border-radius: 0.4rem; cursor: pointer; }
+      #kurv li { font-size: 0.9rem; }
+      section { margin-top: 2rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Turapp - testklient</h1>
+    <p class="undertittel">
+      Ren HTML og JavaScript, ingen rammeverk. Hensikten er å se hva React gjør
+      for deg senere - og hva som skjer på HTTP-nivå.
+    </p>
+
+    <div id="feil"></div>
+    <p id="status">Ikke lastet.</p>
+    <button id="hent">Hent hytter</button>
+
+    <section>
+      <h2>Hytter</h2>
+      <ul id="hytter"></ul>
+    </section>
+
+    <section>
+      <h2>Kurv</h2>
+      <ul id="kurv"></ul>
+      <p>
+        <label>E-post: <input id="epost" value="kari@example.com" size="26" /></label>
+      </p>
+      <button id="bestill">Lagre bestilling</button>
+    </section>
+
+    <script type="module" src="/klient.js"></script>
+  </body>
+</html>

@@ -1,0 +1,92 @@
+### Manuelle kall mot hytte-API-et.
+# Krever VS Code-utvidelsen "REST Client" (Huachao Mao).
+# Klikk "Send Request" over hver blokk. Les BÅDE statuskoden og kroppen.
+
+@base = http://localhost:3030/api
+
+### Helsesjekk (finnes fra start)
+GET {{base}}/status
+
+### 1.1  Alle hytter
+GET {{base}}/hytter
+
+### 1.2  Én hytte
+GET {{base}}/hytter/fjellhytta
+
+### 1.2  Ukjent slug -> 404
+GET {{base}}/hytter/finnes-ikke
+
+### 1.3  Ny hytte -> 201
+POST {{base}}/hytter
+Content-Type: application/json
+
+{
+  "slug": "testhytta",
+  "navn": "Testhytta",
+  "sted": "Telemark",
+  "beskrivelse": "Lagt inn fra REST Client.",
+  "sengeplasser": 4,
+  "prisPerNatt": 450,
+  "hoydeMeter": 900,
+  "fasiliteter": ["Vedovn", "Utedo"],
+  "koordinater": { "lat": 59.87, "lng": 8.65 }
+}
+
+### 1.3  Samme slug igjen -> 409
+POST {{base}}/hytter
+Content-Type: application/json
+
+{
+  "slug": "testhytta",
+  "navn": "Testhytta på nytt",
+  "sted": "Telemark",
+  "beskrivelse": "Duplikat.",
+  "sengeplasser": 4,
+  "prisPerNatt": 450,
+  "hoydeMeter": 900,
+  "fasiliteter": [],
+  "koordinater": { "lat": 59.87, "lng": 8.65 }
+}
+
+### 1.3  Mangler felt -> 400
+POST {{base}}/hytter
+Content-Type: application/json
+
+{ "navn": "Hytte uten slug" }
+
+### 1.4  Oppdater (hele objektet) -> 200
+PUT {{base}}/hytter/testhytta
+Content-Type: application/json
+
+{
+  "slug": "testhytta",
+  "navn": "Testhytta (endret)",
+  "sted": "Telemark",
+  "beskrivelse": "Nå med høyere pris.",
+  "sengeplasser": 4,
+  "prisPerNatt": 525,
+  "hoydeMeter": 900,
+  "fasiliteter": ["Vedovn", "Utedo", "Badstue"],
+  "koordinater": { "lat": 59.87, "lng": 8.65 }
+}
+
+### 1.5  Slett -> 204
+DELETE {{base}}/hytter/testhytta
+
+### 1.5  Slett igjen -> 404
+DELETE {{base}}/hytter/testhytta
+
+### 1.6  Filtrering
+GET {{base}}/hytter?sted=Lofoten
+
+### 1.6  Maks pris
+GET {{base}}/hytter?maksPris=350
+
+### 1.6  Paginering
+GET {{base}}/hytter?side=2&antall=2
+
+### 1.8  Ukjent sti -> 404 som JSON
+GET {{base}}/finnes-ikke
+
+### Prøv et injeksjonsforsøk (skal bare bli en ukjent slug)
+GET {{base}}/hytter/%27%20OR%20%271%27%3D%271

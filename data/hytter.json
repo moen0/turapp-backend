@@ -1,0 +1,79 @@
+[
+  {
+    "slug": "fjellhytta",
+    "navn": "Fjellhytta",
+    "sted": "Jotunheimen",
+    "beskrivelse": "Koselig hytte høyt til fjells med utsikt mot Norges høyeste topper. Perfekt utgangspunkt for toppturer.",
+    "sengeplasser": 12,
+    "prisPerNatt": 390,
+    "hoydeMeter": 1350,
+    "fasiliteter": ["Vedovn", "Gasskomfyr", "Utedo", "Tørkerom"],
+    "koordinater": { "lat": 61.6363, "lng": 8.3125 }
+  },
+  {
+    "slug": "skogstua",
+    "navn": "Skogstua",
+    "sted": "Nordmarka",
+    "beskrivelse": "Rolig hytte midt i skogen, kort vei fra byen. Fine stier for både gåturer og skiturer.",
+    "sengeplasser": 6,
+    "prisPerNatt": 290,
+    "hoydeMeter": 420,
+    "fasiliteter": ["Vedovn", "Strøm", "Badstue"],
+    "koordinater": { "lat": 60.0365, "lng": 10.6589 }
+  },
+  {
+    "slug": "sjobua",
+    "navn": "Sjøbua",
+    "sted": "Lofoten",
+    "beskrivelse": "Gammel sjøbu ved havet med egen brygge. Fiske, kajakk og midnattssol rett utenfor døra.",
+    "sengeplasser": 8,
+    "prisPerNatt": 540,
+    "hoydeMeter": 5,
+    "fasiliteter": ["Brygge", "Robåt", "Strøm", "Dusj"],
+    "koordinater": { "lat": 68.2341, "lng": 14.5636 }
+  },
+  {
+    "slug": "finsehytta",
+    "navn": "Finsehytta",
+    "sted": "Hardangervidda",
+    "beskrivelse": "Stor hytte rett ved jernbanen, uten veiforbindelse. Brukes både sommer og vinter.",
+    "sengeplasser": 10,
+    "prisPerNatt": 450,
+    "hoydeMeter": 1222,
+    "fasiliteter": ["Strøm", "Dusj", "Tørkerom", "Kiosk"],
+    "koordinater": { "lat": 60.602, "lng": 7.505 }
+  },
+  {
+    "slug": "setesdalsbua",
+    "navn": "Setesdalsbua",
+    "sted": "Setesdal",
+    "beskrivelse": "Liten og enkel bu for den som vil være helt alene. Ingen strøm, bare vedovn og utsikt.",
+    "sengeplasser": 4,
+    "prisPerNatt": 320,
+    "hoydeMeter": 980,
+    "fasiliteter": ["Vedovn", "Utedo", "Gasskomfyr"],
+    "koordinater": { "lat": 59.4123, "lng": 7.4412 }
+  },
+  {
+    "slug": "sylstua",
+    "navn": "Sylstua",
+    "sted": "Sylan",
+    "beskrivelse": "Romslig hytte nær svenskegrensa, populær på skiturer i påska.",
+    "sengeplasser": 14,
+    "prisPerNatt": 370,
+    "hoydeMeter": 760,
+    "fasiliteter": ["Vedovn", "Badstue", "Utedo", "Tørkerom"],
+    "koordinater": { "lat": 63.0167, "lng": 12.0167 }
+  },
+  {
+    "slug": "havnebua",
+    "navn": "Havnebua",
+    "sted": "Senja",
+    "beskrivelse": "Nyoppusset rorbu ved havna, med utsikt mot fiskeværet og fjellene bak.",
+    "sengeplasser": 6,
+    "prisPerNatt": 610,
+    "hoydeMeter": 8,
+    "fasiliteter": ["Strøm", "Dusj", "Brygge", "Robåt"],
+    "koordinater": { "lat": 69.3512, "lng": 17.6021 }
+  }
+]

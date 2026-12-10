@@ -1,0 +1,64 @@
+### Bestillinger: den sammensatte skrivingen (etappe 2, oppgave 2.8-2.9)
+
+@base = http://localhost:3030/api
+
+### Ny bestilling med to linjer -> 201 { "bestillingId": n }
+POST {{base}}/bestillinger
+Content-Type: application/json
+
+{
+  "epost": "kari@example.com",
+  "linjer": [
+    { "slug": "fjellhytta", "fraDato": "2027-02-01", "tilDato": "2027-02-04", "personer": 2 },
+    { "slug": "skogstua",   "fraDato": "2027-03-10", "tilDato": "2027-03-12", "personer": 3 }
+  ]
+}
+
+### Hent bestillingen (bytt 1 med id-en du fikk) -> 200 med nøstede linjer
+GET {{base}}/bestillinger/1
+
+### Alle bestillinger
+GET {{base}}/bestillinger
+
+### Tom kurv -> 400
+POST {{base}}/bestillinger
+Content-Type: application/json
+
+{ "epost": "kari@example.com", "linjer": [] }
+
+### Ukjent bruker -> 404
+POST {{base}}/bestillinger
+Content-Type: application/json
+
+{
+  "epost": "finnes-ikke@example.com",
+  "linjer": [
+    { "slug": "fjellhytta", "fraDato": "2027-05-01", "tilDato": "2027-05-02", "personer": 1 }
+  ]
+}
+
+### Andre linje peker på en hytte som ikke finnes.
+### Skal gi 404 OG ingen halv bestilling i databasen (ROLLBACK).
+### Kontroller etterpå med: SELECT * FROM Bestilling ORDER BY BestillingId DESC LIMIT 3;
+POST {{base}}/bestillinger
+Content-Type: application/json
+
+{
+  "epost": "kari@example.com",
+  "linjer": [
+    { "slug": "fjellhytta",              "fraDato": "2027-04-01", "tilDato": "2027-04-03", "personer": 2 },
+    { "slug": "denne-hytta-finnes-ikke", "fraDato": "2027-04-01", "tilDato": "2027-04-03", "personer": 2 }
+  ]
+}
+
+### Prisen skal IKKE komme fra klienten. Her sendes 1 krone.
+### Sjekk etterpå at Bestillingslinje.PrisPerNatt er hyttas ekte pris.
+POST {{base}}/bestillinger
+Content-Type: application/json
+
+{
+  "epost": "kari@example.com",
+  "linjer": [
+    { "slug": "sjobua", "fraDato": "2027-06-01", "tilDato": "2027-06-03", "personer": 2, "prisPerNatt": 1 }
+  ]
+}
