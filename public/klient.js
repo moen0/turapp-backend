@@ -76,32 +76,57 @@ function leggIKurv(hytte) {
 // DINE OPPGAVER
 // ---------------------------------------------------------------------------
 
-/**
- * TODO 3.1: hent hyttene og tegn dem.
- *
- * Krav:
- *  - vis "Laster..." i elStatus mens kallet går
- *  - sjekk res.ok FØR du stoler på svaret, og vis { melding } fra tjeneren
- *    i elFeil hvis det er en feil
- *  - fang nettverksfeil med try/catch og gi en annen melding enn ved 4xx
- *
- * Tenk over: hvorfor holder det ikke med try/catch alene her?
- */
 async function hentOgVisHytter() {
-  throw new Error("Ikke implementert: hentOgVisHytter");
+    elStatus.textContent = "Laster...";
+    visFeil("");
+
+    try {
+        const res = await fetch(`${API}/api/hytter`);
+        const data = await res.json();
+
+        if (!res.ok) {
+            visFeil(data.melding ?? `Forespørselen feilet (${res.status}).`);
+            elStatus.textContent = "";
+            return;
+        }
+
+        tegnHytter(data);
+        elStatus.textContent = `${data.length} hytter lastet.`;
+    } catch (error) {
+        elStatus.textContent = "";
+        visFeil(`Får ikke kontakt med tjeneren: ${error.message}`);
+    }
 }
 
-/**
- * TODO 3.5: send kurven til POST /api/bestillinger.
- *
- * Krav:
- *  - method, headers (Content-Type: application/json) og JSON.stringify i body
- *  - 201 -> vis bestillingId og tøm kurven
- *  - 400/404 -> vis meldingen fra tjeneren, behold kurven
- */
 async function lagreBestilling() {
-  throw new Error("Ikke implementert: lagreBestilling");
+    visFeil("");
+
+    try {
+        const res = await fetch(`${API}/api/bestillinger`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                epost: "kari@example.com",
+                linjer: kurv,
+            }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            visFeil(data.melding ?? `Bestillingen feilet (${res.status}).`);
+            return;
+        }
+
+        elStatus.textContent = `Bestilling ${data.bestillingId} lagret.`;
+        kurv.length = 0;
+        tegnKurv();
+    } catch (error) {
+        visFeil(`Får ikke kontakt med tjeneren: ${error.message}`);
+    }
 }
+
+hentOgVisHytter();
 
 document.querySelector("#hent").addEventListener("click", hentOgVisHytter);
 document.querySelector("#bestill").addEventListener("click", lagreBestilling);

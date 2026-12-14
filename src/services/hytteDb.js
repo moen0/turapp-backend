@@ -11,11 +11,27 @@
  */
 import mysql from "mysql2/promise";
 import { config } from "../config/config.js";
-// import { lagFeil } from "../lib/feil.js";
+import { lagFeil } from "../lib/feil.js";
 
-// TODO 2.3: Lag poolen her - én gang, på modulnivå. Hvorfor ikke inne i
-//           funksjonene? (Les docs/00, del 8, om tilkoblingspool.)
-// export const pool = ...
+export const pool = mysql.createPool({
+  ...config.db,
+  waitForConnections: true,
+  connectionLimit: 10,
+  decimalNumbers: true,
+});
+
+const FELT = `
+  Slug AS slug,
+  Navn AS navn,
+  Sted AS sted,
+  Beskrivelse AS beskrivelse,
+  Sengeplasser AS sengeplasser,
+  PrisPerNatt AS prisPerNatt,
+  HoydeMeter AS hoydeMeter,
+  Fasiliteter AS fasiliteter,
+  Lat AS lat,
+  Lng AS lng
+`;
 
 /**
  * GITT: oversettelsen mellom tabellrad og JSON-objekt.
@@ -48,32 +64,107 @@ export function tilHytte(rad) {
 //   const FELT = `Slug AS slug, Navn AS navn, ... Lat AS lat, Lng AS lng`;
 
 export async function hentHytter(filter = {}) {
-  // TODO 2.4
-  throw new Error("Ikke implementert: hentHytter (db)");
+  const vilkar = ["Slettet = FALSE"];
+  const verdier = [];
+  if (filter.sted) {
+    vilkar.push("Sted LIKE ?");
+    verdier.push(`%${filter.sted}%`);
+  }
+  if (filter.maksPris !== undefined) {
+    if (!Number.isFinite(Number(filter.maksPris))) {
+      const error = new Error("maksPris må være et tall.");
+      error.status = 400;
+      error.kode = "UGYLDIG_FILTER";
+      throw error;
+    }
+    vilkar.push("PrisPerNatt <= ?");
+    verdier.push(Number(filter.maksPris));
+  }
+  let sql = `SELECT ${FELT} FROM Hytte WHERE ${vilkar.join(" AND ")} ORDER BY Slug`;
+  if (filter.side !== undefined || filter.antall !== undefined) {
+    const side = Number(filter.side ?? 1);
+    const antall = Number(filter.antall ?? 10);
+    if (!Number.isInteger(side) || side < 1 || !Number.isInteger(antall) || antall < 1) {
+      const error = new Error("side og antall må være positive heltall.");
+      error.status = 400;
+      error.kode = "UGYLDIG_FILTER";
+      throw error;
+    }
+    sql += " LIMIT ? OFFSET ?";
+    verdier.push(antall, (side - 1) * antall);
+  }
+  const [rader] = await pool.execute(sql, verdier);
+  return rader.map(tilHytte);
 }
 
 export async function hentHytte(slug) {
-  // TODO 2.4 - returner tilHytte(rad) eller null
-  throw new Error("Ikke implementert: hentHytte (db)");
+  const [rader] = await pool.execute(
+      `SELECT ${FELT} FROM Hytte WHERE Slug = ? AND Slettet = FALSE`,
+      [slug],
+  );
+  return tilHytte(rader[0]);
 }
 
 export async function settInnHytte(hytte) {
-  // TODO 2.5 - INSERT. Hva ligger i resultatet? (ResultSetHeader: insertId,
-  //            affectedRows). Hva gjør du hvis Slug finnes fra før?
-  //            MySQL kaster da en feil med code === "ER_DUP_ENTRY".
-  throw new Error("Ikke implementert: settInnHytte (db)");
+  const sql = `
+    INSERT INTO Hytte
+      (Slug, Navn, Sted, Beskrivelse, Sengeplasser, PrisPerNatt,
+       HoydeMeter, Fasiliteter, Lat, Lng)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+
+  try {
+    await pool.execute(sql, [
+    hytte.slug,
+    hytte.navn,
+    hytte.sted,
+    hytte.beskrivelse ?? "",
+    hytte.sengeplasser,
+    hytte.prisPerNatt,
+    hytte.hoydeMeter ?? null,
+    JSON.stringify(hytte.fasiliteter ?? []),
+    hytte.koordinater.lat,
+    hytte.koordinater.lng,
+    ]);
+  } catch (error) {
+    if (error.code === "ER_DUP_ENTRY") {
+      throw lagFeil(409, "DUPLIKAT_SLUG", "En hytte med denne sluggen finnes allerede.");
+    }
+    throw error;
+  }
+
+  return hentHytte(hytte.slug);
 }
 
 export async function oppdaterHytte(slug, hytte) {
-  // TODO 2.5 - UPDATE. affectedRows === 0 betyr at slug ikke finnes -> null.
-  //            Pass på: affectedRows kan være 0 også når raden finnes men
-  //            ingenting endret seg. Hvordan vil du håndtere det?
-  throw new Error("Ikke implementert: oppdaterHytte (db)");
+  const sql = `
+    UPDATE Hytte
+    SET Navn = ?, Sted = ?, Beskrivelse = ?, Sengeplasser = ?,
+        PrisPerNatt = ?, HoydeMeter = ?, Fasiliteter = ?, Lat = ?, Lng = ?
+    WHERE Slug = ? AND Slettet = FALSE
+  `;
+
+  await pool.execute(sql, [
+    hytte.navn,
+    hytte.sted,
+    hytte.beskrivelse ?? "",
+    hytte.sengeplasser,
+    hytte.prisPerNatt,
+    hytte.hoydeMeter ?? null,
+    JSON.stringify(hytte.fasiliteter ?? []),
+    hytte.koordinater.lat,
+    hytte.koordinater.lng,
+    slug,
+  ]);
+
+  // Sjekk om hytta finnes, selv om UPDATE ikke endret noen verdier.
+  return hentHytte(slug);
 }
 
 export async function slettHytte(slug) {
-  // TODO 2.5 - velg hard sletting (DELETE) eller myk (Slettet = TRUE).
-  //            Begrunn valget i rapporten. Hva skjer med en bestilling som
-  //            peker på hytta, hvis du velger DELETE?
-  throw new Error("Ikke implementert: slettHytte (db)");
+  const [resultat] = await pool.execute(
+      "UPDATE Hytte SET Slettet = TRUE WHERE Slug = ? AND Slettet = FALSE",
+      [slug],
+  );
+  return resultat.affectedRows > 0;
 }

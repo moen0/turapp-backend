@@ -1,43 +1,107 @@
-/**
- * src/services/bestillingDb.js - transaksjonen (etappe 2, oppgave 2.8).
- *
- * Dette er den viktigste funksjonen i hele repoet, konseptuelt. Å lagre en
- * bestilling er FLERE skrivinger som må lykkes eller mislykkes sammen:
- *
- *   1. finn brukeren        (SELECT - finnes den ikke: kast 404)
- *   2. INSERT INTO Bestilling
- *   3. finn id-en du nettopp lagde
- *   4. for hver linje: finn hytta (SELECT), INSERT INTO Bestillingslinje
- *   5. alt gikk bra -> commit
- *   6. noe feilet   -> rollback, og kast feilen videre
- *
- * Tre krav som er lette å gjøre feil:
- *  - Alle setningene MÅ gå på samme tilkobling. pool.execute() kan plukke
- *    ulike tilkoblinger per kall, og da er du ikke i samme transaksjon.
- *    Bruk pool.getConnection().
- *  - Prisen skal hentes fra Hytte-tabellen, ikke fra det klienten sendte.
- *    Tenk over hva en bruker med nettleserens utviklerverktøy ellers kan gjøre.
- *  - Tilkoblingen må alltid tilbake til poolen (finally + release()), ellers
- *    går tjeneren tom for tilkoblinger etter ti feil.
- */
-
-// TODO 2.8a: importer poolen fra hytteDb.js (gjenbruk den - ikke lag en ny)
-// TODO 2.8b: importer lagFeil fra ../lib/feil.js
+import { pool } from "./hytteDb.js";
+import { lagFeil } from "../lib/feil.js";
 
 export async function lagreBestilling({ epost, linjer }) {
-  // TODO 2.8c: hent en tilkobling, start transaksjonen, gjør stegene over.
-  throw new Error("Ikke implementert: lagreBestilling");
+  if (typeof epost !== "string" || !epost.trim() || !Array.isArray(linjer) || linjer.length === 0) {
+    throw lagFeil(400, "UGYLDIG_BESTILLING", "E-post og minst én bestillingslinje kreves.");
+  }
+  for (const linje of linjer) {
+    const fra = new Date(`${linje?.fraDato}T00:00:00Z`);
+    const til = new Date(`${linje?.tilDato}T00:00:00Z`);
+    if (!linje || typeof linje.slug !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(linje.fraDato) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(linje.tilDato) ||
+        Number.isNaN(fra.getTime()) || Number.isNaN(til.getTime()) ||
+        fra.toISOString().slice(0, 10) !== linje.fraDato ||
+        til.toISOString().slice(0, 10) !== linje.tilDato || til <= fra ||
+        !Number.isInteger(Number(linje.personer)) || Number(linje.personer) < 1) {
+      throw lagFeil(400, "UGYLDIG_BESTILLING", "En eller flere bestillingslinjer er ugyldige.");
+    }
+  }
+  const connection = await pool.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const [brukere] = await connection.execute(
+        "SELECT BrukerId FROM Bruker WHERE Epost = ?",
+        [epost],
+    );
+    if (brukere.length === 0) {
+      throw lagFeil(404, "BRUKER_IKKE_FUNNET", "Fant ikke brukeren.");
+    }
+
+    const [bestilling] = await connection.execute(
+        "INSERT INTO Bestilling (BrukerId) VALUES (?)",
+        [brukere[0].BrukerId],
+    );
+    const bestillingId = bestilling.insertId;
+
+    for (let i = 0; i < linjer.length; i++) {
+      const linje = linjer[i];
+
+      const [hytter] = await connection.execute(
+          `SELECT HytteId, PrisPerNatt, Sengeplasser
+         FROM Hytte WHERE Slug = ? AND Slettet = FALSE`,
+          [linje.slug],
+      );
+      if (hytter.length === 0) {
+        throw lagFeil(404, "HYTTE_IKKE_FUNNET", "Fant ikke hytta.");
+      }
+
+      const hytte = hytter[0];
+      if (linje.personer > hytte.Sengeplasser) {
+        throw lagFeil(400, "FOR_MANGE_PERSONER", "For mange personer for hytta.");
+      }
+
+      await connection.execute(
+          `INSERT INTO Bestillingslinje
+          (BestillingId, LinjeNr, HytteId, FraDato, TilDato, Personer, PrisPerNatt)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [
+            bestillingId,
+            i + 1,
+            hytte.HytteId,
+            linje.fraDato,
+            linje.tilDato,
+            linje.personer,
+            hytte.PrisPerNatt,
+          ],
+      );
+    }
+
+    await connection.commit();
+    return { bestillingId };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 }
 
 export async function hentBestilling(id) {
-  // TODO 2.9: returner { bestillingId, epost, bestilt, linjer: [...] } eller null.
-  //           To spørringer er helt greit. Alternativt én JOIN - men da må du
-  //           sette sammen de nøstede linjene i JS. Prøv begge og se hva du
-  //           synes er lettest å lese.
-  throw new Error("Ikke implementert: hentBestilling");
+  const [bestillinger] = await pool.execute(
+    `SELECT b.BestillingId AS bestillingId, br.Epost AS epost, b.Bestilt AS bestilt
+     FROM Bestilling b JOIN Bruker br ON br.BrukerId = b.BrukerId
+     WHERE b.BestillingId = ?`, [id],
+  );
+  if (bestillinger.length === 0) return null;
+  const [linjer] = await pool.execute(
+    `SELECT bl.LinjeNr AS linjeNr, h.Slug AS slug, h.Navn AS navn,
+            bl.FraDato AS fraDato, bl.TilDato AS tilDato,
+            bl.Personer AS personer, bl.PrisPerNatt AS prisPerNatt
+     FROM Bestillingslinje bl JOIN Hytte h ON h.HytteId = bl.HytteId
+     WHERE bl.BestillingId = ? ORDER BY bl.LinjeNr`, [id],
+  );
+  return { ...bestillinger[0], linjer };
 }
 
 export async function hentBestillinger() {
-  // TODO 2.9: alle bestillinger, uten linjer.
-  throw new Error("Ikke implementert: hentBestillinger");
+  const [rader] = await pool.execute(
+    `SELECT b.BestillingId AS bestillingId, br.Epost AS epost, b.Bestilt AS bestilt
+     FROM Bestilling b JOIN Bruker br ON br.BrukerId = b.BrukerId
+     ORDER BY b.BestillingId DESC`,
+  );
+  return rader;
 }

@@ -6,7 +6,11 @@
  * svarer. Les docs/00-konsepter.md, del 6, før du roter med rekkefølgen.
  */
 import express from "express";
+import cors from "cors";
+import { fileURLToPath } from "node:url";
 import { config } from "./config/config.js";
+import hytteruter from "./routes/hytter.js";
+import bestillingsruter from "./routes/bestillinger.js";
 
 const app = express();
 
@@ -20,11 +24,10 @@ app.use((req, res, next) => {
   next();                       // uten next() stopper forespørselen her
 });
 
-// TODO 1.0: Slå på JSON-parsing, slik at req.body finnes i POST og PUT.
-//           Ett linjekall. Hva skjer med req.body hvis du glemmer det?
+app.use(express.json());
 
-// TODO 3.2: Tjen de statiske filene i public/ (klienten i etappe 3).
-// TODO 3.4: Slå på CORS - men først etter at du har SETT feilen uten.
+app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
+app.use(cors({ origin: config.klientOrigin }));
 
 // ---------------------------------------------------------------------------
 // Ruter
@@ -39,14 +42,19 @@ app.get("/api/status", (req, res) => {
   });
 });
 
-// TODO 0.3: Lag din første egne rute: GET /api/hei som svarer med en tekst.
-//           Slett den igjen når etappe 1 er i gang.
+app.get("/api/hei/:navn", (req, res) => {
+  console.log(req.method, req.path, req.query, req.params);
+  res.json({ melding: "Hei" });
+});
 
-// TODO 1.1: Monter hytteruteren på /api/hytter (se src/routes/hytter.js).
-// TODO 2.8: Monter bestillingsruteren på /api/bestillinger.
 
-// TODO 1.8: Ukjent sti under /api skal gi 404 som JSON, ikke Express' HTML-side.
-//           Hvor i fila må denne ligge for å virke? Hvorfor?
+
+app.use("/api/hytter", hytteruter);
+app.use("/api/bestillinger", bestillingsruter);
+
+app.use("/api", (req, res) => {
+  res.status(404).json({ kode: "IKKE_FUNNET", melding: "Ukjent API-sti." });
+});
 
 // ---------------------------------------------------------------------------
 // Feilhåndtering: GITT

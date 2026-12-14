@@ -1,53 +1,75 @@
-/**
- * src/services/minnelager.js - "databasen" i etappe 1: en vanlig JS-array.
- *
- * Poenget med etappe 1 er HTTP og REST, ikke SQL. Derfor ligger dataene i
- * minnet. Merk konsekvensen: alt du legger inn forsvinner når tjeneren
- * starter på nytt. Det er nettopp dét etappe 2 fikser.
- */
 import { readFile } from "node:fs/promises";
 
 const fil = new URL("../../data/hytter.json", import.meta.url);
-
-// structuredClone gir en dyp kopi, så vi aldri endrer selve JSON-fila
-// gjennom referanser. Prøv å fjerne den og se hva som skjer.
 const hytter = structuredClone(JSON.parse(await readFile(fil, "utf8")));
 
-/**
- * Alle funksjonene under er dine å skrive (oppgave 1.1-1.6).
- * De skal være "dumme": ingen HTTP-koder, ingen res/req. Bare data inn og ut.
- *
- * Returverdiene er en avtale mellom datalaget og ruta:
- *   finnes ikke  -> null          (ruta gjør det om til 404)
- *   duplikat     -> kast en feil  (ruta gjør det om til 409)
- * Se src/lib/feil.js.
- */
-
 export async function hentHytter(filter = {}) {
-  // TODO 1.1 (og 1.6 for filter/paginering)
-  throw new Error("Ikke implementert: hentHytter");
+  let resultat = [...hytter];
+
+  if (filter.sted) {
+    resultat = resultat.filter((hytte) =>
+        hytte.sted.toLowerCase().includes(filter.sted.toLowerCase()),
+    );
+  }
+
+  if (filter.maksPris !== undefined) {
+    if (!Number.isFinite(Number(filter.maksPris))) {
+      const error = new Error("maksPris må være et tall.");
+      error.status = 400;
+      error.kode = "UGYLDIG_FILTER";
+      throw error;
+    }
+    resultat = resultat.filter(
+        (hytte) => hytte.prisPerNatt <= Number(filter.maksPris),
+    );
+  }
+
+  if (filter.side !== undefined || filter.antall !== undefined) {
+    if ((filter.side !== undefined && !/^\d+$/.test(filter.side)) ||
+        (filter.antall !== undefined && !/^\d+$/.test(filter.antall))) {
+      const error = new Error("side og antall må være positive heltall.");
+      error.status = 400;
+      error.kode = "UGYLDIG_FILTER";
+      throw error;
+    }
+    const side = Math.max(1, Number(filter.side ?? 1));
+    const antall = Math.max(1, Number(filter.antall ?? 10));
+    const start = (side - 1) * antall;
+    resultat = resultat.slice(start, start + antall);
+  }
+
+  return resultat;
 }
 
 export async function hentHytte(slug) {
-  // TODO 1.2 - returner hytta, eller null
-  throw new Error("Ikke implementert: hentHytte");
+  return hytter.find((hytte) => hytte.slug === slug) ?? null;
 }
 
 export async function settInnHytte(hytte) {
-  // TODO 1.3 - legg til og returner den nye hytta
-  throw new Error("Ikke implementert: settInnHytte");
+  if (hytter.some((eksisterende) => eksisterende.slug === hytte.slug)) {
+    const error = new Error("Slug finnes allerede.");
+    error.status = 409;
+    error.kode = "DUPLIKAT_SLUG";
+    error.melding = "Slug finnes allerede.";
+    throw error;
+  }
+
+  hytter.push(hytte);
+  return hytte;
 }
 
 export async function oppdaterHytte(slug, hytte) {
-  // TODO 1.4 - erstatt og returner, eller null hvis slug ikke finnes
-  throw new Error("Ikke implementert: oppdaterHytte");
+  const indeks = hytter.findIndex((eksisterende) => eksisterende.slug === slug);
+  if (indeks === -1) return null;
+
+  hytter[indeks] = { ...hytte, slug };
+  return hytter[indeks];
 }
 
 export async function slettHytte(slug) {
-  // TODO 1.5 - returner true hvis noe ble slettet, ellers false
-  throw new Error("Ikke implementert: slettHytte");
-}
+  const indeks = hytter.findIndex((hytte) => hytte.slug === slug);
+  if (indeks === -1) return false;
 
-// Tenk over: hvorfor er disse funksjonene `async` når arrayen ligger i minnet
-// og ingenting venter på noe? (Hint: hva må endres i routes/hytter.js når du
-// bytter til databasen i etappe 2, hvis de IKKE var async?)
+  hytter.splice(indeks, 1);
+  return true;
+}
