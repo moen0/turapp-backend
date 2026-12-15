@@ -5,7 +5,7 @@ import {
     settInnHytte,
     oppdaterHytte,
     slettHytte,
-} from "../services/minnelager.js";
+} from "../services/hytteDb.js";
 
 const ruter = Router();
 

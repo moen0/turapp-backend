@@ -127,10 +127,31 @@ export async function settInnHytte(hytte) {
     hytte.koordinater.lng,
     ]);
   } catch (error) {
-    if (error.code === "ER_DUP_ENTRY") {
+    if (error.code !== "ER_DUP_ENTRY") throw error;
+
+    // Sluggen finnes. Er den gamle hytta myk-slettet, gjenbruker vi raden
+    // (UNIQUE gjelder også rader med Slettet = TRUE).
+    const [resultat] = await pool.execute(
+      `UPDATE Hytte
+       SET Navn = ?, Sted = ?, Beskrivelse = ?, Sengeplasser = ?, PrisPerNatt = ?,
+           HoydeMeter = ?, Fasiliteter = ?, Lat = ?, Lng = ?, Slettet = FALSE
+       WHERE Slug = ? AND Slettet = TRUE`,
+      [
+        hytte.navn,
+        hytte.sted,
+        hytte.beskrivelse ?? "",
+        hytte.sengeplasser,
+        hytte.prisPerNatt,
+        hytte.hoydeMeter ?? null,
+        JSON.stringify(hytte.fasiliteter ?? []),
+        hytte.koordinater.lat,
+        hytte.koordinater.lng,
+        hytte.slug,
+      ],
+    );
+    if (resultat.affectedRows === 0) {
       throw lagFeil(409, "DUPLIKAT_SLUG", "En hytte med denne sluggen finnes allerede.");
     }
-    throw error;
   }
 
   return hentHytte(hytte.slug);
