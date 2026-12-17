@@ -10,7 +10,7 @@
 
 // Tom streng betyr "samme origin som denne siden". Når klienten ligger et
 // annet sted (oppgave 3.4), må du sette full adresse her - og da trenger du CORS.
-const API = "";
+const API = "http://localhost:3030";
 
 const elFeil = document.querySelector("#feil");
 const elStatus = document.querySelector("#status");
@@ -75,55 +75,53 @@ function leggIKurv(hytte) {
 // ---------------------------------------------------------------------------
 // DINE OPPGAVER
 // ---------------------------------------------------------------------------
+async function sendForespørsel(sti, valg = {}) {
+  let res;
+  try {
+    res = await fetch(API + sti, {
+      ...valg,
+      headers: { "Content-Type": "application/json", ...(valg.headers ?? {}) },
+    });
+  } catch {
+    throw new Error("Får ikke kontakt med tjeneren. Prøv igjen om litt.");
+  }
+
+  if (res.status === 204) return null;
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(data?.melding ?? `Forespørselen feilet (HTTP ${res.status}).`);
+  return data;
+}
 
 async function hentOgVisHytter() {
-    elStatus.textContent = "Laster...";
-    visFeil("");
-
-    try {
-        const res = await fetch(`${API}/api/hytter`);
-        const data = await res.json();
-
-        if (!res.ok) {
-            visFeil(data.melding ?? `Forespørselen feilet (${res.status}).`);
-            elStatus.textContent = "";
-            return;
-        }
-
-        tegnHytter(data);
-        elStatus.textContent = `${data.length} hytter lastet.`;
-    } catch (error) {
-        elStatus.textContent = "";
-        visFeil(`Får ikke kontakt med tjeneren: ${error.message}`);
-    }
+  elStatus.textContent = "Laster...";
+  visFeil("");
+  try {
+    const hytter = await sendForespørsel("/api/hytter");
+    tegnHytter(hytter);
+    elStatus.textContent = `${hytter.length} hytter lastet.`;
+  } catch (error) {
+    elStatus.textContent = "";
+    visFeil(error.message);
+  }
 }
 
 async function lagreBestilling() {
-    visFeil("");
-
-    try {
-        const res = await fetch(`${API}/api/bestillinger`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                epost: "kari@example.com",
-                linjer: kurv,
-            }),
-        });
-
-        const data = await res.json();
-
-        if (!res.ok) {
-            visFeil(data.melding ?? `Bestillingen feilet (${res.status}).`);
-            return;
-        }
-
-        elStatus.textContent = `Bestilling ${data.bestillingId} lagret.`;
-        kurv.length = 0;
-        tegnKurv();
-    } catch (error) {
-        visFeil(`Får ikke kontakt med tjeneren: ${error.message}`);
-    }
+  const knapp = document.querySelector("#bestill");
+  knapp.disabled = true;
+  visFeil("");
+  try {
+    const svar = await sendForespørsel("/api/bestillinger", {
+      method: "POST",
+      body: JSON.stringify({ epost: document.querySelector("#epost").value, linjer: kurv }),
+    });
+    elStatus.textContent = `Bestilling ${svar.bestillingId} lagret.`;
+    kurv.length = 0;
+    tegnKurv();
+  } catch (error) {
+    visFeil(error.message);
+  } finally {
+    knapp.disabled = false;
+  }
 }
 
 hentOgVisHytter();

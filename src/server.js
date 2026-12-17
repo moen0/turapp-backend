@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { config } from "./config/config.js";
 import hytteruter from "./routes/hytter.js";
 import bestillingsruter from "./routes/bestillinger.js";
+import brukerruter from "./routes/brukere.js";
 
 const app = express();
 
@@ -28,6 +29,12 @@ app.use(express.json());
 
 app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
 app.use(cors({ origin: config.klientOrigin }));
+app.use("/api", (req, res, next) => {
+  if (["POST", "PUT", "PATCH"].includes(req.method) && !req.is("application/json")) {
+    return res.status(400).json({ kode: "MANGLER_JSON", melding: "Bruk Content-Type: application/json." });
+  }
+  next();
+});
 
 // ---------------------------------------------------------------------------
 // Ruter
@@ -51,6 +58,7 @@ app.get("/api/hei/:navn", (req, res) => {
 
 app.use("/api/hytter", hytteruter);
 app.use("/api/bestillinger", bestillingsruter);
+app.use("/api", brukerruter);
 
 app.use("/api", (req, res) => {
   res.status(404).json({ kode: "IKKE_FUNNET", melding: "Ukjent API-sti." });
@@ -62,6 +70,9 @@ app.use("/api", (req, res) => {
 // En middleware med FIRE parametre er en feil-middleware. Express kaller den
 // når en rute har kalt next(error). Den må ligge helt til slutt.
 app.use((error, req, res, next) => {
+    if (error.type === "entity.parse.failed") {
+    return res.status(400).json({ kode: "UGYLDIG_JSON", melding: "Kroppen er ikke gyldig JSON." });
+  }
   const status = error.status ?? 500;
   if (status >= 500) console.error(error);          // logg bare det uventede
   res.status(status).json({
