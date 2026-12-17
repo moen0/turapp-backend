@@ -43,6 +43,7 @@ const dbFelles = {
 
   // Uten denne kommer DECIMAL-kolonner som strenger ("390.00") i stedet for tall.
   decimalNumbers: true,
+  dateStrings: ["DATE"],   // DATE-kolonner kommer som "2027-02-01", ikke som Date-objekt
 };
 
 export const config = {
