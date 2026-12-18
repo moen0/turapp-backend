@@ -96,35 +96,6 @@ Testene krever at tjeneren kjører i et annet terminalvindu.
 
 ---
 
-## Arbeidskrav 3: leveransesjekkliste
-
-Leveres som **én PDF** med studentnummer og fullt navn på alle som har bidratt,
-og presenteres muntlig. Hele gruppa må kunne forklare koden.
-
-- [ ] Forside med studentnummer og navn
-- [ ] **Leksjon 7:** de fem rutene, med skjermbilder fra REST Client der
-      statuskoden er synlig (200, 201, 204, 400, 404, 409)
-- [ ] **Leksjon 7:** forklaring av rutemønsteret og valget av statuskoder
-- [ ] **Leksjon 7, oppgave 1:** et kall mot et åpent REST API + svaret
-      (f.eks. `api.open-meteo.com/v1/forecast?latitude=61.64&longitude=8.31`,
-      ingen nøkkel. Bruker du `api.met.no`, må du sende en identifiserende
-      `User-Agent` - bruk et generisk prosjektnavn, ikke private e-poster)
-- [ ] **Leksjon 8:** `sql/01-skjema.sql` med begrunnelse for datamodellen
-- [ ] **Leksjon 8:** datalaget med prepared statements + forklaring av
-      SQL-injeksjon (bruk eksempelet fra oppgave 2.7)
-- [ ] **Leksjon 8:** transaksjonskoden, og hva som skjer ved `rollback`
-- [ ] **Leksjon 8, oppgave 2-3:** utsnitt fra Sequelize- og MongoDB-branchene +
-      sammenligningstabell
-- [ ] **Leksjon 9:** skjermbilder av turappen som henter hytter fra databasen og
-      lagrer en bestilling
-- [ ] **Leksjon 9:** tabellen over spesialtilfeller → statuskode, og det
-      standardiserte feilformatet
-- [ ] Hvem gjorde hva, og hvordan KI ble brukt
-- [ ] `.env` er **ikke** i repoet (`git status` skal ikke vise den)
-- [ ] Frist og presentasjonstid sjekket i Canvas
-
----
-
 ## Sammenheng med de andre repoene
 
 | Repo | Rolle |
